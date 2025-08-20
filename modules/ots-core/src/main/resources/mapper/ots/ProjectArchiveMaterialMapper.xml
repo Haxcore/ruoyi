@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.archive.mapper.ProjectArchiveMaterialMapper">
+
+    <resultMap id="implRecordVo" type="com.supcon.ots.archive.domain.vo.ImplementRecordVo">
+        <id property="implementRecordId" column="implement_record_id"/>
+        <result property="teachObject" column="teach_object" />
+        <result property="projectLeaderName" column="projectLeaderName"/>
+        <result property="projectLeaderPhonenumber" column="projectLeaderPhonenumber"/>
+        <result property="trainingDate" column="training_date"/>
+        <result property="signInSheet" column="sign_in_sheet"/>
+        <result property="trainingPhotos" column="training_photos"/>
+        <result property="batches" column="batches"/>
+        <result property="teachingLocation" column="teaching_location"/>
+        <collection property="studentTranscriptVos" javaType="java.util.List"
+                    ofType="com.supcon.ots.develop.domain.vo.StudentTranscriptVo">
+            <id property="transcriptId" column="transcript_id"/>
+            <result property="implementRecordId" column="ost_implement_record_id"/>
+            <result property="studentId" column="student_id"/>
+            <result property="nickName" column="nick_name"/>
+            <result property="username" column="user_name"/>
+            <result property="deptName" column="dept_name"/>
+            <result property="scores" column="scores"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectInfoVoPage" resultType="com.supcon.ots.archive.domain.vo.ProjectArchiveMaterialVo">
+        select archives_id,
+               project_id,
+               archive_no,
+               material_name,
+               archive_time,
+               material_number
+        from ots_project_archive_material
+        <where>
+            <if test="materialName != null and materialName != ''">
+                material_name like concat('%', #{materialName}, '%')
+            </if>
+            <if test="archiveTime != null and archiveTime != ''">
+                and archive_time like concat(#{archiveTime}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectCourseImplementList" resultMap="implRecordVo">
+        select ocir.implement_record_id,
+               opbi.teach_object,
+               sys_user.nick_name projectLeaderName,
+               sys_user.phonenumber projectLeaderPhonenumber,
+               ocir.batches,
+               ocir.sign_in_sheet,
+               ocir.training_photos,
+               ocir.training_date,
+               ocir.teaching_location,
+               ost.transcript_id,
+               ost.student_id,
+               su.nick_name,
+               su.user_name,
+               sd.dept_name
+        from ots_course_implement_record ocir
+        left join ots_project_basic_info opbi on ocir.project_id = opbi.project_id
+        left join sys_user on sys_user.user_id = opbi.project_leader
+        left join ots_student_transcript ost on ocir.implement_record_id = ost.implement_record_id
+        left join sys_user su on ost.student_id = su.user_id
+        left join sys_dept sd on su.dept_id = sd.dept_id
+        where ocir.project_id = #{projectId}
+          and ocir.del_flag = '0'
+          and opbi.del_flag = '0'
+          and ost.del_flag = '0'
+          and su.del_flag = '0'
+          and sd.del_flag = '0'
+    </select>
+</mapper>

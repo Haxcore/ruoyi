@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.develop.mapper.CourseQuestionnaireMapper">
+
+    <resultMap id="questionnaireVo" type="com.supcon.ots.develop.domain.vo.CourseQuestionnaireVo">
+        <id property="questionnaireId" column="questionnaire_id"/>
+        <result property="questionnaireName" column="questionnaire_name"/>
+        <result property="projectId" column="project_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseName" column="courseName"/>
+        <result property="beginTime" column="begin_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="qrCode" column="qr_code"/>
+        <result property="status" column="status"/>
+        <collection property="teachers" javaType="java.util.List" ofType="com.supcon.ots.develop.domain.vo.TeacherInfoVo">
+            <id property="teacherId" column="user_id"/>
+            <result property="teacherName" column="nick_name"/>
+        </collection>
+        <collection property="questions" javaType="java.util.List" ofType="com.supcon.ots.develop.domain.vo.QuestionsVo">
+            <id property="questionId" column="question_id"/>
+            <result property="questionnaireId" column="questionnaire_id"/>
+            <result property="title" column="title"/>
+            <result property="titleSort" column="title_sort"/>
+            <result property="question" column="question"/>
+            <result property="questionSort" column="question_sort"/>
+            <result property="questionType" column="question_type"/>
+        </collection>
+    </resultMap>
+
+    <resultMap id="questionnairePjVo" type="com.supcon.ots.develop.domain.vo.CourseQuestionnaireVo">
+        <id property="questionnaireId" column="questionnaire_id"/>
+        <result property="questionnaireName" column="questionnaire_name"/>
+        <result property="projectId" column="project_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="courseName" column="courseName"/>
+        <result property="beginTime" column="begin_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="qrCode" column="qr_code"/>
+        <result property="status" column="status"/>
+        <collection property="teachers" javaType="java.util.List" ofType="com.supcon.ots.develop.domain.vo.TeacherInfoVo">
+            <id property="teacherId" column="user_id"/>
+            <result property="teacherName" column="nick_name"/>
+        </collection>
+    </resultMap>
+
+<!--    <select id="selectVoByPjId" resultType="com.supcon.ots.develop.domain.vo.CourseQuestionnaireVo">-->
+    <select id="selectVoByPjId" resultMap="questionnairePjVo">
+        SELECT ocq.questionnaire_id,
+               ocq.questionnaire_name,
+               ocq.project_id,
+               ocq.course_id,
+               (SELECT course_name
+                FROM ots_course_overview
+                WHERE course_id = ocq.course_id) AS courseName,
+               ocq.begin_time,
+               ocq.end_time,
+               ocq.qr_code,
+               ocq.status,
+               su.user_id,
+               su.nick_name
+        FROM ots_course_questionnaire ocq
+                 LEFT JOIN ots_questionnaire_teacher oqt ON ocq.questionnaire_id = oqt.questionnaire_id
+                 LEFT JOIN sys_user su ON su.user_id = oqt.teacher_id
+        WHERE ocq.project_id = #{projectId}
+          AND ocq.del_flag = '0'
+          AND su.del_flag = '0'
+    </select>
+
+    <select id="selectQuestionnaireVoById" resultMap="questionnaireVo">
+        SELECT ocq.questionnaire_id,
+               ocq.questionnaire_name,
+               ocq.project_id,
+               ocq.course_id,
+               (SELECT course_name
+                FROM ots_course_overview
+                WHERE course_id = ocq.course_id) AS courseName,
+               ocq.begin_time,
+               ocq.end_time,
+               ocq.qr_code,
+               ocq.status,
+               oq.question_id,
+               oq.questionnaire_id,
+               oq.title,
+               oq.title_sort,
+               oq.question,
+               oq.question_sort,
+               oq.question_type,
+               su.user_id,
+               su.nick_name
+        FROM ots_course_questionnaire ocq
+                 LEFT JOIN ots_questionnaire_teacher oqt ON ocq.questionnaire_id = oqt.questionnaire_id
+                 LEFT JOIN sys_user su ON su.user_id = oqt.teacher_id
+                 LEFT JOIN ots_questions oq ON ocq.questionnaire_id = oq.questionnaire_id
+        WHERE ocq.questionnaire_id = #{questionnaireId}
+          AND ocq.del_flag = '0'
+          AND oq.del_flag = '0'
+          AND su.del_flag = '0'
+    </select>
+</mapper>

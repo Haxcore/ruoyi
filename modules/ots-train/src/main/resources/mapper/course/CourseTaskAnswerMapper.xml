@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.course.mapper.CourseTaskAnswerMapper">
+    <!--    课程任务记录-->
+    <resultMap id="courseTaskAnswerVo" type="com.supcon.train.course.domain.vo.CourseTaskAnswerVo">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="taskType" column="task_type"/>
+        <result property="process" column="process"/>
+        <result property="useTime" column="use_time"/>
+        <result property="examReportId" column="exam_report_id"/>
+    </resultMap>
+
+    <!--    添加课程任务记录-->
+    <insert id="addCourseTaskAnswer" parameterType="com.supcon.train.course.domain.CourseTaskAnswer">
+        insert into ots_train_course_task_answer (id, course_id, task_id, user_id, create_time, create_by, update_time,
+                                                  update_by, task_type, process, use_time, exam_report_id)
+        values (#{id}, #{courseId}, #{taskId}, #{userId}, #{createTime}, #{createBy}, #{updateTime}, #{updateBy},
+                #{taskType}, #{process}, #{useTime}, #{examReportId})
+    </insert>
+
+<!--    查询我的课程任务记录-->
+    <select id="selectCourseTaskAnswer" resultMap="courseTaskAnswerVo">
+        select a.* from ots_train_course_task_answer a
+        left join ots_train_course_task t on a.task_id = t.id
+        where a.del_flag = '0' and t.del_flag = '0'
+        <if test="courseId != null and courseId != ''"> and a.course_id = #{courseId} </if>
+        <if test="taskId != null and taskId != ''"> and a.task_id = #{taskId} </if>
+        order by a.create_time desc
+    </select>
+
+<!--    查询学员课程任务记录-->
+    <select id="getTaskAnswerList" resultMap="courseTaskAnswerVo">
+        select * from ots_train_course_task_answer
+        where del_flag = '0' and course_id = #{courseId} and task_id = #{taskId} and user_id = #{userId}
+        order by create_time desc
+    </select>
+</mapper>

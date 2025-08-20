@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.question.mapper.QuestionBaseMapper">
+    <!--查询题目列表 -->
+    <select id="getQuestionInfoList" resultMap="questionBaseVoResultMap">
+        SELECT q.*, a.*
+        FROM ots_train_question_base q
+                 LEFT JOIN ots_train_question_ops a ON q.id = a.q_id
+        <choose>
+            <when test="pid != null">
+                LEFT JOIN ots_train_paper_questions otpq ON q.id = otpq.question_id
+            </when>
+        </choose>
+        <where>
+            q.del_flag = 0
+            <if test="type != null and type != ''">
+                And q.question_type = #{type}
+            </if>
+            <!-- 当 pid 不为空时添加条件 -->
+            <if test="pid != null">
+                And otpq.paper_id = #{pid}
+            </if>
+            <!-- 当 professional 不为空时添加条件 -->
+            <if test="professional != null and professional!=''">
+                And q.professional = #{professional}
+            </if>
+        </where>
+        <!-- 添加随机限制条件 -->
+        <if test="number != null and number != 0">
+            ORDER BY RAND() LIMIT #{number}
+        </if>
+    </select>
+
+    <resultMap id="questionBaseVoResultMap" type="QuestionBaseVo">
+        <result property="id" column="id"/>
+        <result property="questionTitle" column="question_Title"/>
+        <result property="questionContent" column="question_Content"/>
+        <result property="questionType" column="question_Type"/>
+        <result property="score" column="question_score"/>
+        <collection property="options" ofType="QuestionOpsVo">
+            <result property="opsId" column="ops_id"/>
+            <result property="opsContent" column="ops_content"/>
+        </collection>
+    </resultMap>
+    <!--查询题目详情-->
+    <select id="getQuestionInfo" resultMap="questionBaseInfoVoResult">
+        SELECT q.*, a.* ,a.score AS aScore
+        <if test="questionType == 'MATCH' ">
+            , ottoman.option_aid, ottoman.option_bid
+        </if>
+        FROM ots_train_question_base q
+        LEFT JOIN ots_train_question_ops a ON q.id = a.q_id
+        <choose>
+            <when test="questionType == 'MATCH' ">
+                JOIN ots_train_question_ops_match ottoman ON q.id = ottoman.qid
+            </when>
+        </choose>
+        WHERE
+            q.id = #{qid}
+
+    </select>
+
+    <resultMap id="questionBaseInfoVoResult" type="QuestionBaseVo">
+        <result property="id" column="id"/>
+        <result property="questionTitle" column="question_Title"/>
+        <result property="questionContent" column="question_Content"/>
+        <result property="questionType" column="question_Type"/>
+        <result property="score" column="question_score"/>
+        <result property="detail" column="question_detail"/>
+        <result property="answer" column="question_answer"/>
+        <result property="difficult" column="question_difficult"/>
+        <result property="professional" column="professional"/>
+        <collection property="options" ofType="QuestionOpsVo">
+            <result property="opsId" column="ops_id"/>
+            <result property="opsContent" column="ops_content"/>
+            <result property="score" column="aScore"/>
+        </collection>
+        <collection property="opsMatches" ofType="QuestionOpsMatchVo">
+            <result property="option_aid" column="option_aid"/>
+            <result property="option_bid" column="option_bid"/>
+        </collection>
+    </resultMap>
+    <!-- 查询题目包含所有详情 -->
+    <select id="selectQuestion" resultMap="questionResult">
+        SELECT q.*, a.*, om.*
+        FROM ots_train_question_base q
+        LEFT JOIN ots_train_question_ops a ON q.id = a.q_id
+        <choose>
+            <when test="pId != null">
+                LEFT JOIN ots_train_paper_questions otpq ON q.id = otpq.question_id
+            </when>
+        </choose>
+        LEFT JOIN ots_train_question_ops_match om ON q.id=om.qid
+        <where>
+            <if test="questionType != null and questionType != ''">
+                q.question_type = #{questionType}
+                <if test="pId != null"> AND </if>
+            </if>
+            <!-- 当 pid 不为空时添加条件 -->
+            <if test="pId != null">
+                otpq.paper_id = #{pId}
+            </if>
+        </where>
+    </select>
+
+    <resultMap id="questionResult" type="QuestionBaseVo">
+        <result property="id" column="id"/>
+        <result property="questionTitle" column="question_Title"/>
+        <result property="questionContent" column="question_Content"/>
+        <result property="questionType" column="question_Type"/>
+        <result property="score" column="question_score"/>
+        <result property="answer" column="question_answer"/>
+        <result property="profile" column="question_profile"/>
+        <result property="detail" column="question_detail"/>
+        <result property="difficult" column="question_difficult"/>
+        <result property="professional" column="professional"/>
+        <collection property="options" ofType="QuestionOpsVo">
+            <result property="opsId" column="ops_id"/>
+            <result property="opsContent" column="ops_content"/>
+            <result property="score" column="aScore"/>
+        </collection>
+        <collection property="opsMatches" ofType="QuestionOpsMatchVo">
+            <result property="option_aid" column="option_aid"/>
+            <result property="option_bid" column="option_bid"/>
+        </collection>
+    </resultMap>
+<!--  查询所有题目包含详情及解析  -->
+    <select id="getQuestionDetailList" resultMap="questionBaseDetailVoResultMap">
+        SELECT q.*, a.*, om.*
+        FROM ots_train_question_base q
+        LEFT JOIN ots_train_question_ops a ON q.id = a.q_id
+        LEFT JOIN ots_train_question_ops_match om ON q.id=om.qid
+        <choose>
+            <when test="pid != null">
+                LEFT JOIN ots_train_paper_questions otpq ON q.id = otpq.question_id
+            </when>
+        </choose>
+        <where>
+            q.del_flag = 0
+            <!-- 当 pid 不为空时添加条件 -->
+            <if test="pid != null">
+                And otpq.paper_id = #{pid}
+            </if>
+        </where>
+    </select>
+
+    <resultMap id="questionBaseDetailVoResultMap" type="QuestionBaseVo">
+        <result property="id" column="id"/>
+        <result property="questionTitle" column="question_Title"/>
+        <result property="questionContent" column="question_Content"/>
+        <result property="questionType" column="question_Type"/>
+        <result property="score" column="question_score"/>
+        <result property="answer" column="question_answer"/>
+        <result property="profile" column="question_profile"/>
+        <result property="detail" column="question_detail"/>
+        <result property="difficult" column="question_difficult"/>
+        <result property="professional" column="professional"/>
+        <collection property="options" ofType="QuestionOpsVo">
+            <result property="opsId" column="ops_id"/>
+            <result property="opsContent" column="ops_content"/>
+            <result property="score" column="aScore"/>
+        </collection>
+        <collection property="opsMatches" ofType="QuestionOpsMatchVo">
+            <result property="option_aid" column="option_aid"/>
+            <result property="option_bid" column="option_bid"/>
+        </collection>
+    </resultMap>
+</mapper>

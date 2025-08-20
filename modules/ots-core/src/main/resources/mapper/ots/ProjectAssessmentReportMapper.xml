@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.develop.mapper.ProjectAssessmentReportMapper">
+
+    <resultMap id="reportVo" type="com.supcon.ots.develop.domain.vo.ProjectAssessmentReportVo">
+        <id property="projectAssessmentReportId" column="project_assessment_report_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="trainingOverview" column="training_overview"/>
+        <result property="courseSummary" column="course_summary"/>
+        <result property="courseAnalyse" column="course_analyse"/>
+        <result property="learnerRecommendations" column="learner_recommendations"/>
+        <result property="improveMeasures" column="improve_measures"/>
+        <result property="improveItem" column="improve_item"/>
+        <collection property="teacherAssessmentReportVos" javaType="java.util.List"
+                    ofType="com.supcon.ots.develop.domain.vo.TeacherAssessmentReportVo">
+            <id property="teacherAssessmentReportId" column="teacher_assessment_report_id"/>
+            <result property="projectAssessmentReportId" column="otar_project_assessment_report_id"/>
+            <result property="projectId" column="otar_project_id"/>
+            <result property="teacherId" column="teacher_id"/>
+            <result property="summary" column="summary"/>
+            <result property="analyse" column="analyse"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectVoByProjectId" resultMap="reportVo">
+        select opar.project_assessment_report_id,
+               opar.project_id,
+               opar.training_overview,
+               opar.course_summary,
+               opar.course_analyse,
+               opar.management_summary,
+               opar.management_analyse,
+               opar.learner_recommendations,
+               opar.improve_measures,
+               opar.improve_item,
+               otar.teacher_assessment_report_id,
+               otar.project_assessment_report_id otar_project_assessment_report_id,
+               otar.project_id otar_project_id,
+               otar.teacher_id,
+               otar.summary,
+               otar.analyse
+        from ots_project_assessment_report opar
+                 left join ots_teacher_assessment_report otar
+                           on opar.project_assessment_report_id = otar.project_assessment_report_id
+        where opar.del_flag = '0'
+          and otar.del_flag = '0'
+          and opar.project_id = #{projectId}
+    </select>
+</mapper>

@@ -1,0 +1,7 @@
+com.supcon.common.translation.config.TranslationConfig
+com.supcon.common.translation.core.impl.DeptNameTranslationImpl
+com.supcon.common.translation.core.impl.DictTypeTranslationImpl
+com.supcon.common.translation.core.impl.OssUrlTranslationImpl
+com.supcon.common.translation.core.impl.UserNameTranslationImpl
+com.supcon.common.translation.core.impl.NicknameTranslationImpl
+com.supcon.common.translation.core.impl.OssOriginalNameTranslationImpl

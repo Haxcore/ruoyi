@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.statistics.mapper.LearnerLedgerMapper">
+
+    <select id="selectLearnerLedgerList" resultType="com.supcon.ots.statistics.domain.vo.LearnerLedgerVo">
+        select distinct ost.student_id learner_id,
+        su.user_name number,
+        su.nick_name name,
+        su.sex gender,
+        su.dept_id,
+        (select group_concat(sys_post.post_name separator ',')
+        from sys_post
+        where sys_post.post_id in (select sys_user_post.post_id
+        from sys_user_post
+        where (sys_user_post.user_id = su.user_id))) AS job
+        from ots_student_transcript ost
+        left join sys_user su on ost.student_id = su.user_id
+        where ost.del_flag = '0' and su.del_flag = '0'
+        <if test="name != null and name != ''">
+            and su.nick_name like concat('%', #{name}, '%')
+        </if>
+    </select>
+
+    <select id="selectLearnerAllLearnTime" resultType="java.util.Map">
+        select ost.student_id learner_id, sum(ocir.course_hour) allLearnTime
+        from ots_student_transcript ost
+                 left join ots_course_implement_record ocir on ost.implement_record_id = ocir.implement_record_id
+        where ost.del_flag = '0' and ocir.del_flag ='0'
+        and ost.student_id in
+        <foreach collection="learnerIds" open="(" close=")" item="learnerId" separator=",">
+            #{learnerId}
+        </foreach>
+        group by ost.student_id
+    </select>
+    <select id="selectLearnerLedgerInfo" resultType="com.supcon.ots.statistics.domain.vo.LearnerLedgerInfoVo">
+        select ocir.project_id,
+               opbi.project_name project,
+               ocir.course_hour time,
+               opbi.project_leader leader,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(oco.teachers, ',', '|') AND del_flag = '0') AS teacher,
+               ost.scores grade,
+               ocir.training_date date
+        from ots_student_transcript ost
+        left join ots_course_implement_record ocir on ost.implement_record_id = ocir.implement_record_id
+        left join ots_course_overview oco on ocir.course_id = oco.course_id
+        left join ots_project_basic_info opbi on ocir.project_id = opbi.project_id
+        where ost.del_flag = '0' and ocir.del_flag = '0' and oco.del_flag = '0' and opbi.del_flag = '0'
+        and ost.student_id = #{learnerId}
+    </select>
+</mapper>

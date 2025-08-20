@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.plan.mapper.ProjectInfoMapper">
+    <select id="selectProjectInfoVoPage" resultType="com.supcon.ots.plan.domain.vo.ProjectInfoVo">
+        SELECT
+        project_id,
+        yearly_plan_id,
+        project_name,
+        project_no,
+        project_type,
+        subject,
+        place,
+        project_content,
+        teach_object,
+        teachers,
+        (SELECT group_concat(nick_name SEPARATOR ',')
+         FROM sys_user
+         WHERE user_id REGEXP replace(teachers, ',', '|') AND del_flag = '0') AS teacher_names,
+        project_leader,
+        standard_class_hour,
+        teach_number,
+        single_class_hour,
+        is_new,
+        status,
+        plan_implement_month,
+        single_person_number,
+        monthly_batches,
+        total_batches,
+        total_person_number,
+        total_class_hour,
+        remark,
+        form_id
+        FROM ots_project_info
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectExcelList" resultType="com.supcon.ots.plan.domain.vo.ProjectInfoExportVo">
+        SELECT (SELECT dict_label
+                FROM sys_dict_data
+                WHERE dict_type = 'ots_yearly_category'
+                  and dict_value = project_type)                  AS project_type,
+               (SELECT group_concat(dict_label SEPARATOR '&amp;')
+                FROM sys_dict_data
+                WHERE dict_type = 'ots_yearlyplan_place'
+                  and dict_value REGEXP replace(place, ',', '|')) AS place,
+               subject,
+               project_name,
+               project_no,
+               project_content,
+               teach_object,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(teachers, ',', '|')) AS teacher_names,
+               project_leader,
+               is_new,
+               teachers,
+               project_leader,
+               standard_class_hour,
+               teach_number,
+               single_class_hour,
+               plan_implement_month,
+               single_person_number,
+               monthly_batches,
+               total_batches,
+               total_person_number,
+               total_class_hour,
+               remark
+        FROM ots_project_info
+        WHERE yearly_plan_id = #{yearlyPlanId}
+        AND del_flag = '0';
+    </select>
+    <select id="selectPlanImplList" resultType="com.supcon.ots.plan.domain.vo.ProjectInfoVo">
+        SELECT t1.project_name,
+               t1.subject,
+               t2.nick_name as project_leader_name,
+               t1.plan_implement_month,
+               t1.implement_month
+        FROM ots_project_info t1
+        LEFT JOIN sys_user t2
+        ON t1.project_leader = t2.user_id
+        WHERE yearly_plan_id = #{yearlyPlanId}
+          AND t1.del_flag = '0';
+    </select>
+    <select id="selectProjectInfoVoById" resultType="com.supcon.ots.plan.domain.vo.ProjectInfoVo">
+        SELECT
+            project_id,
+            yearly_plan_id,
+            project_name,
+            project_no,
+            project_type,
+            subject,
+            place,
+            project_content,
+            teach_object,
+            teachers,
+            (SELECT group_concat(nick_name SEPARATOR ',')
+             FROM sys_user
+             WHERE user_id REGEXP replace(teachers, ',', '|')) AS teacher_names,
+            project_leader,
+            standard_class_hour,
+            teach_number,
+            single_class_hour,
+            is_new,
+            status,
+            plan_implement_month,
+            single_person_number,
+            monthly_batches,
+            total_batches,
+            total_person_number,
+            total_class_hour,
+            remark,
+            form_id
+        FROM ots_project_info
+        WHERE project_id = #{projectId}
+          AND del_flag = '0'
+    </select>
+
+    <select id="selectImplProjectPage" resultType="java.util.Map">
+        SELECT pi.project_id,
+               pi.project_name,
+               pi.project_no,
+               pi.subject,
+               pi.teachers,
+               pi.implement_month,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(pi.teachers, ',', '|')) AS teacherNames,
+               u.nick_name AS projectLeader
+        FROM ots_project_info pi
+        LEFT JOIN ots_yearly_plan yp
+        ON pi.yearly_plan_id = yp.plan_id
+        LEFT JOIN sys_user u
+        ON pi.project_leader = u.user_id
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectInfoById" resultType="java.util.Map">
+        SELECT pi.project_id,
+               pi.yearly_plan_id,
+               pi.project_name,
+               pi.project_type,
+               pi.teach_object,
+               pi.teachers,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(pi.teachers, ',', '|')) AS teacherNames,
+                u.nick_name AS projectLeader,
+                pi.implement_month,
+                pi.monthly_batches,
+                pi.total_batches
+                FROM ots_project_info pi
+                LEFT JOIN ots_yearly_plan yp
+                ON pi.yearly_plan_id = yp.plan_id
+                LEFT JOIN sys_user u
+                ON pi.project_leader = u.user_id
+                WHERE pi.project_id = #{projectId}
+                AND pi.del_flag = '0'
+    </select>
+    <!--    <select id="selectImplProjectPage" resultType="java.util.Map">-->
+<!--        SELECT pi.project_id,-->
+<!--               pi.yearly_plan_id,-->
+<!--               pi.project_name,-->
+<!--               pi.project_no,-->
+<!--               pi.project_type,-->
+<!--               pi.subject,-->
+<!--               pi.teach_object,-->
+<!--               pi.teachers,-->
+<!--               (SELECT group_concat(nick_name SEPARATOR ',')-->
+<!--                FROM sys_user-->
+<!--                WHERE user_id REGEXP replace(pi.teachers, ',', '|')) AS teacher_names,-->
+<!--                u.nick_name AS project_leader,-->
+<!--                pi.plan_implement_month,-->
+<!--                pi.total_batches,-->
+<!--                ((SELECT COUNT(1) FROM ots_project_implement WHERE project_id = pi.project_id) + 1)  AS batche-->
+<!--        FROM ots_project_info pi-->
+<!--                 LEFT JOIN ots_yearly_plan yp-->
+<!--                           ON pi.yearly_plan_id = yp.plan_id-->
+<!--                 LEFT JOIN sys_user u-->
+<!--                           ON pi.project_leader = u.user_id-->
+<!--            ${ew.customSqlSegment}-->
+<!--    </select>-->
+</mapper>

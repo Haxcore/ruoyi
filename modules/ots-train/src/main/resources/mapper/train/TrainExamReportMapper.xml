@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.exam.mapper.TrainExamReportMapper">
+    <select id="selectReportDetail" resultMap="TrainExamReportVoMap">
+        SELECT e.id,
+               e.exam_id AS exam_id,
+               e.user_id AS user_id,
+               q.id AS answerId,
+               q.pid AS p_id,
+               q.user_id AS answerUserId,
+               q.qid AS qId,
+               q.answer_text AS answerText,
+               q.question_text AS questionText,
+               q.type AS questionType,
+               e.all_get_score AS allGetScore,
+               q.question_answer AS detail,
+               q.review_comment AS reviewComment,
+               q.right_state AS rightState,
+               q.score AS qscore,
+               e.*
+        FROM ots_train_exam_report e
+                 LEFT JOIN ots_train_question_answer q ON e.id = q.pid
+        WHERE e.id = #{rid}
+    </select>
+
+    <resultMap id="TrainExamReportVoMap" type="TrainExamReportVo">
+        <result property="id" column="id"/>
+        <result property="examId" column="exam_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="allGetScore" column="allGetScore"/>
+
+        <collection property="answer" ofType="TrainQuestionAnswerBo">
+            <result property="id" column="answerId"/>
+            <result property="pid" column="p_id"/>
+            <result property="userId" column="user_id"/>
+            <result property="questionAnswer" column="detail"/>
+            <result property="qid" column="qid"/>
+            <result property="answerText" column="answerText"/>
+            <result property="questionText" column="questionText"/>
+            <result property="type" column="questionType"/>
+            <result property="comment" column="reviewComment"/>
+            <result property="rightState" column="rightState"/>
+            <result property="score" column="qscore"/>
+        </collection>
+    </resultMap>
+<!--   查询成绩排行-->
+    <select id="selectReportList" resultMap="TrainExamReportVoMap1">
+        SELECT e.id,
+               e.exam_id AS exam_id,
+               e.user_id AS user_id,
+               e.all_get_score AS allGetScore,
+               e.all_score AS allScore,
+               u.user_name AS user_name,
+               d.dept_name AS user_dept,
+               e.create_time AS createTime,
+                e.pass_state AS passState
+        FROM ots_train_exam_report e
+                 LEFT JOIN ots_train_exam ex ON e.exam_id = ex.id
+                 LEFT JOIN sys_user u ON u.user_id = e.user_id
+                 LEFT JOIN sys_dept d ON d.dept_id = u.dept_id
+        WHERE ex.id = #{eid}
+        <if test="uname !=null and uname !=''">
+            and u.user_name like concat('%', #{uname}, '%')
+        </if>
+        <if test="uid !=null and uid !=''">
+            and u.user_id = #{uid}
+        </if>
+        <if test="deptName != null">
+            and d.dept_name like concat('%', #{deptName}, '%')
+        </if>
+        ORDER BY e.all_get_score desc
+    </select>
+
+<!--    查询成绩排行-->
+    <select id="getReportList" resultMap="TrainExamReportVoMap1">
+        SELECT e.id,
+        e.exam_id AS exam_id,
+        e.user_id AS user_id,
+        e.all_get_score AS allGetScore,
+        e.all_score AS allScore,
+        u.user_name AS user_name,
+        d.dept_name AS user_dept,
+        e.create_time AS createTime,
+        e.pass_state AS passState
+        FROM ots_train_exam_report e
+        LEFT JOIN ots_train_exam ex ON e.exam_id = ex.id
+        LEFT JOIN sys_user u ON u.user_id = e.user_id
+        LEFT JOIN sys_dept d ON d.dept_id = u.dept_id
+        WHERE ex.id = #{eid}
+        <if test="uname !=null and uname !=''">
+            and u.user_name like concat('%', #{uname}, '%')
+        </if>
+        <if test="uid !=null and uid !=''">
+            and u.user_id = #{uid}
+        </if>
+        <if test="deptName != null">
+            and d.dept_name like concat('%', #{deptName}, '%')
+        </if>
+        ORDER BY e.all_get_score desc
+    </select>
+
+    <resultMap id="TrainExamReportVoMap1" type="TrainExamReportVo">
+        <result property="id" column="id"/>
+        <result property="examId" column="exam_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="deptName" column="user_dept"/>
+        <result property="allGetScore" column="allGetScore"/>
+        <result property="allScore" column="allScore"/>
+        <result property="createTime" column="createTime"/>
+        <result property="passState" column="passState"/>
+    </resultMap>
+<!--去重并获取最高分-->
+    <select id="selectReportRank" resultMap="TrainExamReportVoMap1">
+        SELECT
+        e.id,
+        e.exam_id AS exam_id,
+        e.user_id AS user_id,
+        e.all_get_score AS allGetScore,
+        e.all_score AS allScore,
+        u.nick_name AS user_name,
+        d.dept_name AS dept_name,
+        e.create_time AS createTime,
+        e.pass_state AS passState
+        FROM ots_train_exam_report e
+        INNER JOIN (
+        SELECT user_id, MAX(all_get_score) AS max_score
+        FROM ots_train_exam_report
+        WHERE exam_id = #{eid}
+        GROUP BY user_id
+        ) AS max_scores ON e.user_id = max_scores.user_id AND e.all_get_score = max_scores.max_score
+        LEFT JOIN ots_train_exam ex ON e.exam_id = ex.id
+        LEFT JOIN sys_user u ON u.user_id = e.user_id
+        LEFT JOIN sys_dept d ON d.dept_id = u.dept_id
+        WHERE ex.id = #{eid}
+        <if test="uname !=null and uname !=''">
+            And u.user_name LIKE CONCAT('%', #{uname}, '%')
+        </if>
+        <if test="uid !=null and uid !=''">
+            AND u.user_id = #{uid}
+        </if>
+        <if test="deptName != null">
+            AND d.dept_name LIKE CONCAT('%', #{deptName}, '%')
+        </if>
+        ORDER BY e.all_get_score DESC
+    </select>
+    <resultMap id="TrainExamReportVoMap2" type="TrainExamReportVo">
+        <result property="id" column="id"/>
+        <result property="examId" column="exam_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="userName" column="user_name"/>
+        <result property="deptName" column="user_dept"/>
+        <result property="allGetScore" column="allGetScore"/>
+        <result property="allScore" column="allScore"/>
+        <result property="createTime" column="createTime"/>
+        <result property="passState" column="passState"/>
+    </resultMap>
+</mapper>

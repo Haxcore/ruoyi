@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.course.mapper.CourseTaskMapper">
+<!--    课程任务对象-->
+    <resultMap id="courseTaskVo" type="com.supcon.train.course.domain.vo.CourseTaskVo">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="taskType" column="task_type"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="filePath" column="file_path"/>
+        <result property="fileName" column="file_name"/>
+        <result property="fileSuffix" column="file_suffix"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="remark" column="remark"/>
+        <result property="mustDone" column="must_done"/>
+        <result property="weight" column="weight"/>
+        <result property="minViewTime" column="min_view_time"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="trainingRequirements" column="training_requirements"/>
+        <result property="needSign" column="need_sign"/>
+        <result property="checkOnlinePermission" column="check_online_permission"/>
+        <result property="checkOnlineTime" column="check_online_time"/>
+        <result property="examId" column="exam_id"/>
+        <result property="limitPageChange" column="limit_page_change"/>
+        <result property="limitPageTime" column="limit_page_time"/>
+        <result property="limitClipboard" column="limit_clipboard"/>
+    </resultMap>
+
+<!--    添加课程任务-->
+    <insert id="addCourseTask" parameterType="com.supcon.train.course.domain.CourseTask">
+        insert into ots_train_course_task (id, course_id, name, task_type, create_by, create_time, update_by, update_time,
+                                           file_path, file_name, file_suffix, start_time, end_time, remark, must_done,
+                                           weight, min_view_time, source_type, training_requirements, need_sign,
+                                           check_online_permission, check_online_time, exam_id, limit_page_change,
+                                           limit_page_time, limit_clipboard)
+        values (#{id}, #{courseId}, #{name}, #{taskType}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime},
+                #{filePath}, #{fileName}, #{fileSuffix}, #{startTime}, #{endTime}, #{remark}, #{mustDone}, #{weight},
+                #{minViewTime}, #{sourceType}, #{trainingRequirements}, #{needSign}, #{checkOnlinePermission},
+                #{checkOnlineTime}, #{examId}, #{limitPageChange}, #{limitPageTime}, #{limitClipboard})
+    </insert>
+
+<!--    删除课程任务-->
+    <update id="deleteCourseTaskById" parameterType="long">
+        update ots_train_course_task set del_flag = '2' where id = #{taskId}
+    </update>
+
+<!--    查询课程任务-->
+    <select id="selectCourseTaskList" resultMap="courseTaskVo">
+        select * from ots_train_course_task where del_flag = '0'
+        and course_id = #{courseTaskBo.courseId}
+        <if test="courseTaskBo.name != null and courseTaskBo.name != ''">
+            and name like concat('%', #{courseTaskBo.name}, '%')
+        </if>
+        <if test="courseTaskBo.taskType != null and courseTaskBo.taskType != ''">
+            and task_type = #{courseTaskBo.taskType}
+        </if>
+        order by create_time asc
+    </select>
+
+<!--    查询课程任务详情-->
+    <select id="selectCourseTaskById" resultMap="courseTaskVo">
+        select * from ots_train_course_task where id = #{taskId} and del_flag = '0'
+    </select>
+
+<!--    查询课程下所有考试id集合-->
+    <select id="selectExamIdList" resultType="java.lang.Long">
+        select exam_id from ots_train_course_task
+        where del_flag = '0' and course_id = #{courseId} and task_type = '2'
+    </select>
+
+<!--    查询课程任务数量-->
+    <select id="getCourseTaskNum" resultType="java.lang.Long">
+        select count(*) from ots_train_course_task
+        where del_flag = '0' and course_id = #{courseId}
+    </select>
+
+<!--    根据课程id查询课程任务-->
+    <select id="selectCourseTaskListById" resultMap="courseTaskVo">
+        select * from ots_train_course_task
+        where del_flag = '0' and course_id = #{courseId}
+        order by create_time asc
+    </select>
+</mapper>

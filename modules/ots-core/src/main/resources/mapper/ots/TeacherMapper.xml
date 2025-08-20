@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.common.mapper.TeacherMapper">
+    <select id="selectTeacherPageList" resultType="com.supcon.ots.common.domain.vo.TeacherVo">
+        select teacher_id, teacher_code, teacher_name, email, phonenumber, workplace, sex, teacher_type, post_name
+        from
+        ots_teacher_view otv
+        <where>
+            <if test="teacherName != null and teacherName != ''">
+                teacher_name like concat('%', #{teacherName}, '%')
+            </if>
+            <if test="teacherCode != null and teacherCode != ''">
+                and teacher_code = #{teacherCode}
+            </if>
+            <if test="teacherType != null and teacherType != ''">
+                and teacher_type = #{teacherType}
+            </if>
+        </where>
+        order by teacher_code
+    </select>
+
+    <select id="selectTeacherVoById" resultType="com.supcon.ots.common.domain.vo.TeacherVo">
+        select teacher_id,
+               teacher_code,
+               teacher_name,
+               email,
+               phonenumber,
+               workplace,
+               sex,
+               teacher_type,
+               post_name
+        from ots_teacher_view
+        where teacher_id = #{teacherId}
+    </select>
+
+    <select id="selectCountByTeacherCode" resultType="java.lang.Long">
+        select count(*) from ots_teacher_view where teacher_code = #{teacherCode}
+    </select>
+    <select id="selectTeacherListByIds" resultType="com.supcon.ots.common.domain.vo.TeacherVo">
+        select teacher_id,
+               teacher_code,
+               teacher_name,
+               email,
+               phonenumber,
+               workplace,
+               sex,
+               teacher_type,
+               post_name
+        from ots_teacher_view
+        where teacher_id in
+        <foreach collection="ids" separator="," item="id" open="(" close=")">
+            #{id}
+        </foreach>
+    </select>
+</mapper>

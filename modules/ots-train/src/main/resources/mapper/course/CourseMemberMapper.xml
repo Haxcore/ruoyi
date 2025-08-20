@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.course.mapper.CourseMemberMapper">
+    <resultMap id="CourseMemberVo" type="com.supcon.train.course.domain.vo.CourseMemberVo">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="name" column="name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+    </resultMap>
+
+<!--    添加课程成员-->
+    <insert id="addCourseMember" parameterType="com.supcon.train.course.domain.CourseMember">
+        insert into ots_train_course_member (id, course_id, user_id, name, create_time, create_by)
+        values (#{id}, #{courseId}, #{userId}, #{name}, #{createTime}, #{createBy})
+    </insert>
+
+<!--    查询课程成员-->
+    <select id="selectCourseMemberList" resultMap="T1">
+        select q.* , a.nick_name AS nick_name from ots_train_course_member q
+        LEFT JOIN sys_user a ON a.user_id = q.user_id
+        where course_id = #{courseId}
+        <if test="name != null and name != ''">
+            and a.nick_name like concat('%', #{name}, '%')
+        </if>
+        order by create_time asc
+    </select>
+    <resultMap id="T1" type="CourseMemberVo">
+        <result property="name" column="nick_name"/>
+    </resultMap>
+
+<!--    查询课程的人员id集合-->
+    <select id="selectUserIdList" resultType="java.lang.Long">
+        select distinct user_id from ots_train_course_member
+        where course_id = #{courseId}
+    </select>
+
+<!--    根据课程id查询成员-->
+    <select id="selectMemberListByCourseId" resultMap="CourseMemberVo">
+        select * from ots_train_course_member where course_id = #{courseId}
+    </select>
+</mapper>

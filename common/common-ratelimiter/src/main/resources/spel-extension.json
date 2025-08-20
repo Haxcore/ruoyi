@@ -1,0 +1,7 @@
+{
+  "com.supcon.common.ratelimiter.annotation.RateLimiter@key": {
+    "method": {
+      "parameters": true
+    }
+  }
+}

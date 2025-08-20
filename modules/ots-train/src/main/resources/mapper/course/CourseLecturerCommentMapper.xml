@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.course.mapper.CourseLecturerCommentMapper">
+<!--    课程讲师评价-->
+    <resultMap id="courseLecturerCommentVo" type="com.supcon.train.course.domain.vo.CourseLecturerCommentVo">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="commentId" column="comment_id"/>
+        <result property="lecturerId" column="lecturer_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="knowledgeRate" column="knowledge_rate"/>
+        <result property="attitudeRate" column="attitude_rate"/>
+        <result property="interactionRate" column="interaction_rate"/>
+        <result property="flexibleRate" column="flexible_rate"/>
+        <result property="explainRate" column="explain_rate"/>
+    </resultMap>
+
+<!--    添加课程讲师评价-->
+    <insert id="addCourseLecturerComment" parameterType="com.supcon.train.course.domain.CourseLecturerComment">
+        insert into ots_train_course_lecturer_comment (id, course_id, comment_id, lecturer_id, user_id, create_time,
+                                                       create_by, update_time, update_by, knowledge_rate, attitude_rate,
+                                                       interaction_rate, flexible_rate, explain_rate)
+        values (#{id}, #{courseId}, #{commentId}, #{lecturerId}, #{userId}, #{createTime}, #{createBy}, #{updateTime},
+                #{updateBy}, #{knowledgeRate}, #{attitudeRate}, #{interactionRate}, #{flexibleRate}, #{explainRate})
+    </insert>
+
+<!--    查询课程讲师评价-->
+    <select id="queryCourseLecturerComment" resultMap="courseLecturerCommentVo">
+        select * from ots_train_course_lecturer_comment
+        where del_flag = '0' and course_id = #{courseId} and comment_id = #{commentId}
+        <if test="userId != null and userId != ''">
+            and user_id = #{userId}
+        </if>
+        order by create_time desc
+    </select>
+
+<!--    课程讲师评价雷达图-->
+    <select id="queryCourseLecturerRadar">
+        select lecturer_id, count(*) as total,
+            sum(knowledge_rate) as sumKnowledgeRate,
+            sum(attitude_rate) as sumAttitudeRate,
+            sum(interaction_rate) as sumInteractionRate,
+            sum(flexible_rate) as sumFlexibleRate,
+            sum(explain_rate) as sumExplainRate
+        from ots_train_course_lecturer_comment
+        where del_flag = '0' and course_id = #{courseId}
+        and lecturer_id in
+        <foreach collection="lecturerIdList" index="index" item="item" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+        group by lecturer_id
+    </select>
+</mapper>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.exam.mapper.TrainExamMapper">
+    <!--查询我的考试-->
+    <select id="selectMyExamList" resultMap="examResultMap">
+        SELECT DISTINCT e.*
+        FROM ots_train_exam e
+                 JOIN ots_train_exam_member em ON e.id = em.exam_id
+                 LEFT JOIN sys_user u1 ON em.user_id = u1.user_id
+                 LEFT JOIN sys_user u2 ON em.dept_id = u2.dept_id
+        WHERE (u1.user_id = #{userId} OR u2.dept_id= #{deptId})
+          AND
+            e.publish_state = 1 AND for_course = '0'
+        <if test="publishTime != null">
+            AND #{publishTime} &lt; e.publish_time
+        </if>
+        ORDER BY e.publish_time desc
+    </select>
+
+    <resultMap id="examResultMap" type="TrainExamVo">
+        <result property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="startTime" column="start_Time"/>
+        <result property="endTime" column="end_Time"/>
+        <result property="publishState" column="publish_State"/>
+    </resultMap>
+
+    <!--  查询考试学习详情   -->
+    <select id="getExamInfo" resultMap="ResultMap1">
+        SELECT e.* , em.* ,
+               u.user_name AS user_name,
+               em.paper_id AS pid,
+               op.name AS op_name
+        FROM ots_train_exam e
+                 LEFT JOIN ots_train_exam_paper em ON e.id = em.exam_id
+                 LEFT JOIN sys_user u ON e.review_user = u.user_id
+                 LEFT JOIN ots_train_paper op ON em.paper_id = op.id
+        WHERE e.id = #{eid};
+    </select>
+
+    <resultMap id="ResultMap1" type="TrainExamVo">
+        <result property="pid" column="pid"/>
+        <result property="userName" column="user_name"/>
+        <result property="paperName" column="op_name"/>
+    </resultMap>
+</mapper>

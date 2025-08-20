@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.course.mapper.CourseQuestionMapper">
+<!--    课程问答-->
+    <resultMap id="courseQuestionVo" type="com.supcon.train.course.domain.vo.CourseQuestionVo">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="taskId" column="task_id"/>
+        <result property="taskName" column="taskName"/>
+        <result property="userId" column="user_id"/>
+        <result property="questionNickName" column="questionNickName"/>
+        <result property="questionAvatar" column="questionAvatar"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="state" column="state"/>
+        <collection property="answers" javaType="java.util.List" ofType="com.supcon.train.course.domain.vo.CourseQuestionAnswerVo">
+            <id property="answerId" column="answer_id"/>
+            <result property="courseQuestionId" column="course_question_id"/>
+            <!--        <result property="answerId" column="answer_id"/>-->
+            <result property="replyId" column="replyId"/>
+            <result property="replyNickName" column="replyNickName"/>
+            <result property="replyAvatar" column="replyAvatar"/>
+            <result property="replyTime" column="replyTime"/>
+            <result property="replyContent" column="replyContent"/>
+        </collection>
+    </resultMap>
+
+<!--    添加课程问答-->
+    <insert id="addCourseQuestion" parameterType="com.supcon.train.course.domain.CourseQuestion">
+        insert into ots_train_course_question (id, course_id, task_id, user_id, create_time, create_by, update_time,
+                                               update_by, title, content, `state`)
+        values (#{id}, #{courseId}, #{taskId}, #{userId}, #{createTime}, #{createBy}, #{updateTime}, #{updateBy},
+                #{title}, #{content}, #{state})
+    </insert>
+
+<!--    开放/关闭课程问答-->
+    <update id="openOrClose">
+        update ots_train_course_question set `state` = #{state} where id = #{id}
+    </update>
+
+<!--    查询课程问答及回答-->
+    <select id="selectCourseQuestionList" resultMap="courseQuestionVo">
+        select q.id,
+            q.course_id,
+            q.task_id,
+            t.name as taskName,
+            q.user_id,
+            u1.nick_name as questionNickName,
+            u1.avatar as questionAvatar,
+            q.create_time,
+            q.title,
+            q.content,
+            q.state,
+            a.answer_id,
+            a.course_question_id,
+            a.user_id as replyId,
+            u2.nick_name as replyNickName,
+            u2.avatar as replyAvatar,
+            a.create_time as replyTime,
+            a.content as replyContent
+        from ots_train_course_question q
+            left join ots_train_course_question_answer a on q.id = a.course_question_id
+            and a.del_flag = '0'
+            left join sys_user u1 on q.user_id = u1.user_id
+            left join sys_user u2 on a.user_id = u2.user_id
+            left join ots_train_course_task t on t.id = q.task_id
+        where q.del_flag = '0'
+            and q.course_id = #{courseId}
+            <if test="taskId != null and taskId != ''">
+                and q.task_id = #{taskId}
+            </if>
+            <if test="content != null and content != ''">
+                and q.content like concat('%', #{content}, '%')
+            </if>
+        order by q.create_time asc
+    </select>
+
+<!--    查询课程问答数量-->
+    <select id="selectCourseQuestionNum" resultType="java.lang.Long">
+        select count(*) from ots_train_course_question
+        where del_flag = '0' and course_id = #{courseId}
+    </select>
+</mapper>

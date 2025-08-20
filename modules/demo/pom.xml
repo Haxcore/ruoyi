@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>com.supcon</groupId>
+        <artifactId>modules</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>demo</artifactId>
+
+    <description>
+        demo模块
+    </description>
+
+    <dependencies>
+
+        <!-- 通用工具-->
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-core</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-doc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-mail</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-idempotent</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-mybatis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-log</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-excel</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-security</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-ratelimiter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-translation</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-sensitive</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-encrypt</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.supcon</groupId>
+            <artifactId>common-tenant</artifactId>
+        </dependency>
+
+    </dependencies>
+
+</project>

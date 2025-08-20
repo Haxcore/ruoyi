@@ -1,0 +1,3 @@
+com.supcon.common.encrypt.config.EncryptorAutoConfiguration
+com.supcon.common.encrypt.config.ApiDecryptAutoConfiguration
+

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.develop.mapper.AnswerRecordMapper">
+
+    <select id="selectListByProjectId" resultType="com.supcon.ots.develop.domain.vo.AnswerRecordVo">
+        select oar.record_id,
+               oar.questionnaire_id,
+               oar.question_id,
+               oar.answer,
+               oar.teacher_id,
+               oq.question,
+               oq.question_type,
+               oq.question_sort,
+               otv.teacher_name
+        from ots_answer_record oar
+        left join ots_questions oq on oar.question_id = oq.question_id
+        left join ots_teacher_view otv on oar.teacher_id = otv.teacher_id
+        where oar.del_flag = '0' and oq.del_flag = '0'
+        and oq.questionnaire_id in (select questionnaire_id from ots_course_questionnaire where project_id = #{projectId} and del_flag = '0')
+    </select>
+</mapper>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.exam.mapper.TrainPaperMapper">
+    <select id="getPaperInfo" resultMap="TrainPaperVoResultMap">
+        SELECT q.*, a.* ,a.id AS setting_id
+        FROM ots_train_paper q
+        LEFT JOIN ots_train_paper_setting a ON q.id = a.pid
+        <where>
+            q.id=#{id}
+        </where>
+    </select>
+    <!-- id重名冲突导致错误 id添加别名   -->
+    <resultMap id="TrainPaperVoResultMap" type="com.supcon.train.exam.domain.vo.TrainPaperVo">
+        <result property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="type" column="type"/>
+        <result property="description" column="description"/>
+        <collection property="questionSettings" ofType="com.supcon.train.exam.domain.vo.TrainPaperSettingVo">
+            <result property="id" column="setting_id"/>
+            <result property="questionType" column="question_Type"/>
+            <result property="number" column="number"/>
+            <result property="score" column="score"/>
+            <result property="professional" column="professional"/>
+        </collection>
+    </resultMap>
+</mapper>

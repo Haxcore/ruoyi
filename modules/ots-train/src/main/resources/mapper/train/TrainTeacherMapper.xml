@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.exam.mapper.TrainTeacherMapper">
+    <select id="selectTeacherList" resultMap="T1">
+        SELECT t.* , a.nick_name as tName
+        FROM ots_train_teacher t
+        LEFT JOIN sys_user a ON t.teacher_id = a.user_id
+        where t.id = #{id};
+    </select>
+    <!-- id重名冲突导致错误 id添加别名   -->
+    <resultMap id="T1" type="TrainTeacherVo">
+        <result property="name" column="tName"/>
+    </resultMap>
+</mapper>

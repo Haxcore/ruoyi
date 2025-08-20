@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.train.course.mapper.CourseMapper">
+    <resultMap id="courseVo" type="com.supcon.train.course.domain.vo.CourseVo">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="type" column="type"/>
+        <result property="state" column="state"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="fileId" column="file_id"/>
+        <result property="filePath" column="file_path"/>
+        <result property="score" column="score"/>
+        <result property="remark" column="remark"/>
+        <result property="goal" column="goal"/>
+        <result property="courseHour" column="course_hour"/>
+        <result property="lecturerId" column="lecturer_id"/>
+        <result property="lecturerName" column="lecturer_name"/>
+        <result property="trainingType" column="training_type"/>
+        <result property="reviewer" column="reviewer"/>
+        <result property="outline" column="outline"/>
+    </resultMap>
+
+<!--    添加课程-->
+    <insert id="addCourse" parameterType="com.supcon.train.course.domain.Course">
+        insert into ots_train_course (id, code, name, create_by, create_time, update_by, update_time, `type`, `state`,
+                            start_time, end_time, file_id, file_path, score, remark, goal, course_hour, lecturer_id,
+                            lecturer_name, training_type, reviewer, outline)
+        values (#{id}, #{code}, #{name}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{type}, #{state},
+                #{startTime}, #{endTime}, #{fileId}, #{filePath}, #{score}, #{remark}, #{goal}, #{courseHour},
+                #{lecturerId}, #{lecturerName}, #{trainingType}, #{reviewer}, #{outline})
+    </insert>
+
+<!--    删除课程-->
+    <update id="deleteCourseById" parameterType="long">
+        update ots_train_course set del_flag = '2' where id = #{id}
+    </update>
+
+<!--    更新课程-->
+    <update id="updateCourse" parameterType="com.supcon.train.course.domain.vo.CourseVo">
+        update ots_train_course
+        <set>
+            <if test="name != null and name != ''"> name = #{name}, </if>
+            <if test="type != null and type != ''"> `type` = #{type}, </if>
+            <if test="state != null and state != ''"> `state` = #{state}, </if>
+            <if test="startTime != null"> start_time = #{startTime}, </if>
+            <if test="endTime != null"> end_time = #{endTime}, </if>
+            <if test="fileId != null and fileId != ''"> file_id = #{fileId}, </if>
+            <if test="filePath != null and filePath != ''"> file_path = #{filePath}, </if>
+            <if test="score != null"> score = #{score}, </if>
+            <if test="remark != null"> remark = #{remark}, </if>
+            <if test="goal != null"> goal = #{goal}, </if>
+            <if test="courseHour != null"> course_hour = #{courseHour}, </if>
+            <if test="lecturerId != null"> lecturer_id = #{lecturerId}, </if>
+            <if test="lecturerName != null"> lecturer_name = #{lecturerName}, </if>
+            <if test="trainingType != null"> training_type = #{trainingType}, </if>
+            <if test="reviewer != null"> reviewer = #{reviewer}, </if>
+        </set>
+        where id = #{id}
+    </update>
+
+<!--    根据id查询课程-->
+    <select id="selectCourseById" resultMap="courseVo">
+        select * from ots_train_course
+        where id = #{id}
+    </select>
+
+<!--    按条件查询-->
+    <select id="selectCourse" resultMap="courseVo">
+        select * from ots_train_course
+        where del_flag = '0'
+            <if test="courseBo.name != null and courseBo.name != ''">
+                and name like concat('%', #{courseBo.name}, '%')
+            </if>
+            <if test="courseBo.type != null and courseBo.type != ''">
+                and `type` = #{courseBo.type}
+            </if>
+            <if test="courseBo.state != null and courseBo.state != ''">
+                and `state` = #{courseBo.state}
+            </if>
+            <if test="courseBo.startTime != null and courseBo.startTime != ''">
+                and start_time &gt; #{courseBo.startTime}
+            </if>
+            <if test="courseBo.endTime != null and courseBo.endTime != ''">
+                and end_time &lt; #{courseBo.endTime}
+            </if>
+        order by create_time desc
+    </select>
+
+<!--    发布/停止-->
+    <update id="publishOrStop">
+        update ots_train_course set `state` = #{state} where id = #{courseId}
+    </update>
+
+<!--    查询我的课程-->
+    <select id="selectMyCourse" resultMap="courseVo">
+        select * from ots_train_course
+        where `state` = '1' and del_flag = '0'
+        and id in (
+            select course_id from ots_train_course_member
+            where user_id = #{userId}
+        )
+        <if test="name != null and name != ''">
+            and name like concat('%', #{name}, '%')
+        </if>
+        order by create_time desc
+    </select>
+
+<!--    学员统计概况-->
+    <select id="getStudentStatistic" resultType="java.util.Map">
+        select m.user_id,
+               s.nick_name as nickName,
+               m.create_time as joinTime,
+               sum(a.`process`) as sumProcess,
+               sum(a.use_time) as useTime
+        from ots_train_course_member m
+        left join ots_train_course_task_answer a on m.course_id = a.course_id and m.user_id = a.user_id
+        left join sys_user s on s.user_id=m.user_id
+        where m.course_id = #{courseId}
+        <if test="name != null and name != ''">
+            and m.name like concat('%', #{name}, '%')
+        </if>
+        group by m.user_id, m.name, m.create_time
+        HAVING
+        m.create_time = (
+            SELECT create_time FROM ots_train_course_member
+            WHERE course_id = #{courseId} AND user_id = m.user_id
+        )
+        order by joinTime desc
+    </select>
+
+<!--    任务统计概况-->
+    <select id="getTaskStatistic" resultType="java.util.Map">
+        select t.id,
+            t.name,
+            t.task_type,
+            sum(a.`process`) as sumProcess,
+            t.start_time,
+            t.end_time
+        from ots_train_course_task t
+        left join ots_train_course_task_answer a on t.id = a.task_id
+        where t.del_flag = '0' and a.del_flag = '0'
+        and t.course_id = #{courseId}
+        <if test="name != null and name != ''">
+            and t.name like concat('%', #{name}, '%')
+        </if>
+        group by t.id, t.name, t.task_type, t.start_time, t.end_time
+        order by t.create_time asc
+    </select>
+</mapper>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.statistics.mapper.ProjectStatisticMapper">
+
+
+    <select id="selectStatisticData" resultType="com.supcon.ots.statistics.domain.vo.StatisticData">
+        select
+        (select count(*) from ots_project_basic_info where del_flag = '0'
+        <if test="year != null and year != ''">
+            and year = #{year}
+        </if>) totalProjects,
+
+        (select count(distinct ost.student_id)
+        from ots_student_transcript ost
+        left join ots_course_implement_record ocir on ost.implement_record_id = ocir.implement_record_id
+        left join ots_project_basic_info opbi on opbi.project_id = ocir.project_id
+        where ost.del_flag = '0' and ocir.del_flag = '0' and opbi.del_flag = '0'
+        <if test="year != null and year != ''">
+            and opbi.year = #{year}
+        </if>
+        ) totalTrainedLearners,
+
+        (select sum(ocir.course_hour)
+        from ots_course_implement_record ocir
+        left join ots_project_basic_info opbi on ocir.project_id = opbi.project_id
+        where ocir.del_flag = '0' and opbi.del_flag = '0'
+        <if test="year != null and year != ''">
+            and opbi.year = #{year}
+        </if>
+        ) totalTrainingHours
+        from dual
+    </select>
+
+
+    <select id="selectYears" resultType="java.lang.String">
+        select distinct plan_year
+        from ots_yearly_plan
+        where del_flag = '0'
+    </select>
+    <select id="selectProjectStatistic" resultType="com.supcon.ots.statistics.domain.vo.ProjectStatisticVo">
+        select opbi.project_id         id,
+               opbi.project_name       name,
+               opbi.status,
+               opbi.project_leader,
+               opbi.training_time      time,
+               opi.total_person_number trainerNumber,
+               opi.total_class_hour    trainingHours
+        from ots_project_basic_info opbi
+                 left join ots_project_info opi on opbi.yp_project_id = opi.project_id
+        where opbi.del_flag = '0' and opi.del_flag = '0'
+        <if test="year != null and year != ''">
+            and opbi.year = #{year}
+        </if>
+    </select>
+    <select id="selectProjectStatisticInfo" resultType="com.supcon.ots.statistics.domain.vo.ProjectStatisticInfoVo">
+        select ost.student_id id,
+               su.nick_name name,
+               su.user_name number,
+               oco.course_name,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(ocir.teachers, ',', '|') AND del_flag = '0') AS teacher,
+               ocir.batches batch,
+               ifnull(ost.scores, 0) score,
+               ocir.training_date date
+        from ots_student_transcript ost
+        left join sys_user su on ost.student_id = su.user_id
+        left join ots_course_implement_record ocir on ost.implement_record_id = ocir.implement_record_id
+        left join ots_course_overview oco on ocir.course_id = oco.course_id
+        where ost.del_flag = '0' and ocir.del_flag = '0' and oco.del_flag = '0'
+        and ocir.project_id = #{projectId}
+    </select>
+</mapper>

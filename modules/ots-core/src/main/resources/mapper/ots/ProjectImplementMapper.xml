@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.plan.mapper.ProjectImplementMapper">
+
+    <select id="selectTodayCourseList" resultType="com.supcon.ots.plan.domain.vo.ProjectImplementVo">
+        SELECT t1.project_implement_id,
+               t1.project_id,
+               t2.project_name,
+               t2.teachers,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(t2.teachers, ',', '|')
+                  AND del_flag = '0') AS teacherNames,
+               t1.course_id,
+               oco.course_name,
+               t1.total_batches,
+               t1.batches,
+               t1.teaching_location,
+               t1.impl_date,
+               t1.begin_time,
+               t1.end_time,
+               t1.department_headcount,
+               t1.is_change,
+               t1.impl_month,
+               t1.courses
+        FROM ots_project_implement t1
+                 LEFT JOIN ots_project_info t2 ON t1.project_id = t2.project_id
+                 LEFT JOIN ots_course_overview oco ON t1.course_id = oco.course_id
+        WHERE (DATE_FORMAT(t1.impl_date, '%Y-%m-%d') = #{implDate})
+          AND t1.del_flag = '0'
+    </select>
+    <select id="selectChangeInfoList" resultType="java.util.Map">
+        SELECT t1.project_id,
+               t1.project_name,
+               t2.implement_change_id,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(t1.teachers, ',', '|') AND del_flag = '0') AS teacherNames,
+               t2.change_type,
+               t2.change_reason,
+               t2.change_before,
+               t2.change_after,
+               t2.status
+        FROM ots_project_info t1
+        JOIN ots_implement_change t2 ON t1.project_id = t2.project_id
+        LEFT JOIN ots_yearly_plan t3 ON t1.yearly_plan_id = t3.plan_id
+        WHERE (#{implMonth} REGEXP replace(t1.implement_month, ',', '|') or #{implMonth} REGEXP replace(t1.plan_implement_month, ',', '|'))
+        AND t3.plan_year = #{implYear}
+        AND substr(t2.change_date, 6) = #{implMonth}
+        AND t1.status = '6'
+        AND t1.del_flag = '0'
+        AND t2.del_flag = '0'
+        AND t3.del_flag = '0'
+    </select>
+    <select id="selectChangeBeforeInfo" resultType="java.util.Map">
+        SELECT t1.project_id,
+               t1.project_name,
+               t1.teach_object,
+               t1.project_type,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(t1.teachers, ',', '|')
+                  AND del_flag = '0') AS teacherNames,
+               t1.plan_implement_month,
+               t3.nick_name projectLeader,
+               t2.change_type,
+               t2.change_reason,
+               t2.change_before,
+               t2.change_after,
+               t2.status
+        FROM ots_project_info t1
+        LEFT JOIN ots_implement_change t2 ON t1.project_id = t2.project_id
+        LEFT JOIN sys_user t3 ON t1.project_leader = t3.user_id
+        WHERE t1.project_id = #{projectId}
+        AND t2.change_date = #{implDate}
+        AND t1.status = '6'
+        AND t1.del_flag = '0'
+    </select>
+    <select id="selectChangeAfterInfo" resultType="java.util.Map">
+        SELECT t1.project_id,
+               t1.project_name,
+               t1.teach_object,
+               t1.project_type,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(t1.teachers, ',', '|')
+                  AND del_flag = '0') AS teacherNames,
+               t3.total_batches,
+               t3.batches,
+               t1.plan_implement_month,
+               t4.nick_name projectLeader,
+               t3.teaching_location,
+               t3.begin_time,
+               t3.end_time,
+               t3.department_headcount,
+               t2.change_type,
+               t2.change_reason,
+               t2.change_before,
+               t2.change_after,
+               t2.status,
+               t2.change_date
+        FROM ots_project_info t1
+        LEFT JOIN ots_implement_change t2 ON t1.project_id = t2.project_id
+        LEFT JOIN ots_project_implement t3 ON t1.project_id = t3.project_id
+        LEFT JOIN sys_user t4 ON t1.project_leader = t4.user_id
+        WHERE t1.project_id = #{projectId}
+          AND t2.change_date = #{implDate}
+          AND t1.status = '6'
+          AND t1.del_flag = '0'
+    </select>
+    <select id="selectCourseListByMonth" resultType="com.supcon.ots.plan.domain.vo.ProjectImplementVo">
+        SELECT project_implement_id,
+               impl_date
+        FROM ots_project_implement
+        WHERE  (DATE_FORMAT(impl_date, '%Y-%m') = #{implDate})
+          AND del_flag = '0'
+    </select>
+    <select id="selectProjectImplementVoById" resultType="java.util.Map">
+        SELECT t1.project_implement_id,
+               t1.project_id,
+               t2.project_name,
+               t1.course_id,
+               t1.total_batches,
+               t1.batches,
+               t1.teaching_location,
+               t1.impl_date,
+               t1.begin_time,
+               t1.end_time,
+               t1.department_headcount,
+               t3.nick_name projectLeader
+        FROM ots_project_implement t1
+        LEFT JOIN ots_project_info t2 ON t1.project_id = t2.project_id
+        LEFT JOIN sys_user t3 ON t2.project_leader = t3.user_id
+        WHERE  t1.project_implement_id = #{projectImplementId}
+          AND t1.del_flag = '0' and t2.del_flag = '0' and t3.del_flag = '0'
+    </select>
+
+    <select id="selectProjectCourseList" resultType="com.supcon.ots.develop.domain.vo.ProjectCoursesVo">
+        select oco.course_id,
+               oco.course_name
+        from ots_project_basic_info opbi
+        left join ots_course_overview oco on opbi.project_id = oco.project_id
+        where opbi.yp_project_id = #{projectId}
+        and opbi.del_flag = '0' and oco.del_flag = '0'
+    </select>
+</mapper>

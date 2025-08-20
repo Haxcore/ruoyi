@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.plan.mapper.DeptEntryMapper">
+
+    <select id="selectEntryList" resultType="com.supcon.ots.plan.domain.vo.DeptEntryVo">
+        SELECT t1.entry_id,
+        t1.monthly_entry_id,
+        t1.project_implement_id,
+        t1.dept_id,
+        t3.project_type,
+        oco.course_name,
+        (SELECT group_concat(nick_name SEPARATOR ',')
+        FROM sys_user
+        WHERE user_id REGEXP replace(oco.teachers, ',', '|') AND del_flag = '0') AS teacherNames,
+        t3.project_leader,
+        t2.teaching_location,
+        t2.begin_time,
+        t2.end_time,
+        t3.project_name,
+        t3.teach_object,
+        t1.status
+        FROM ots_dept_entry t1
+        LEFT JOIN ots_project_implement t2 ON t1.project_implement_id = t2.project_implement_id
+        LEFT JOIN ots_project_info t3 ON t2.project_id = t3.project_id
+        LEFT JOIN ots_course_overview oco ON t2.course_id = oco.course_id
+        where
+        t1.monthly_entry_id = #{bo.monthlyEntryId}
+        AND t1.dept_id = #{deptId}
+        AND t1.del_flag = '0' and t2.del_flag = '0' and t3.del_flag = '0' and oco.del_flag = '0'
+        <if test="bo.projectName != null and bo.projectName != ''">
+            AND t3.project_name LIKE CONCAT('%', #{bo.projectName}, '%')
+        </if>
+        <if test="bo.projectLeader != null and bo.projectLeader != ''">
+            AND (SELECT nick_name FROM sys_user WHERE user_id = t3.project_leader) LIKE CONCAT('%',
+            #{bo.projectLeader}, '%')
+        </if>
+        <if test="bo.teacher != null and bo.teacher != ''">
+            AND (SELECT group_concat(nick_name SEPARATOR ',')
+            FROM sys_user
+            WHERE user_id REGEXP replace(t2.teachers, ',', '|') AND del_flag = '0') LIKE CONCAT('%', #{bo.teacher},
+            '%')
+        </if>
+    </select>
+
+    <select id="selectEntryById" resultType="java.util.Map">
+        SELECT t1.entry_id,
+               t1.entry_user,
+        t3.project_name,
+        t3.teach_object,
+        t2.begin_time,
+        t2.end_time,
+        t2.teaching_location,
+        t3.project_type,
+        (SELECT group_concat(nick_name SEPARATOR ',')
+        FROM sys_user
+        WHERE user_id REGEXP replace(t3.teachers, ',', '|') AND del_flag = '0') AS teacherNames,
+        t4.nick_name projectLeader,
+        t2.impl_date,
+        t2.batches,
+        t2.total_batches,
+        t1.headcount,
+        t1.status
+        FROM ots_dept_entry t1
+        LEFT JOIN ots_project_implement t2 ON t1.project_implement_id = t2.project_implement_id
+        LEFT JOIN ots_project_info t3 ON t2.project_id = t3.project_id
+        LEFT JOIN sys_user t4 ON t3.project_leader = t4.user_id
+        WHERE
+        t1.entry_id = #{entryId}
+        AND t1.del_flag = '0'
+    </select>
+    <select id="selectUserList" resultType="java.util.Map">
+        SELECT t1.user_id, t1.nick_name, t1.user_name, t2.dept_name
+        FROM sys_user t1
+        LEFT JOIN sys_dept t2 ON t1.dept_id = t2.dept_id
+        WHERE t1.del_flag = '0'
+        AND t1.user_id REGEXP replace(if(#{userIds} = '', NULL, #{userIds}), ',', '|')
+    </select>
+    <select id="edccGetEntryList" resultType="java.util.Map">
+        SELECT t1.project_implement_id,
+        t2.project_name,
+        t2.teach_object,
+        t1.begin_time,
+        t1.end_time,
+        t1.teaching_location,
+        t2.project_type,
+        t1.impl_date,
+        (SELECT group_concat(nick_name SEPARATOR ',')
+        FROM sys_user
+        WHERE user_id REGEXP replace(t2.teachers, ',', '|') AND del_flag = '0') AS teacherNames,
+        t3.nick_name projectLeader,
+        t1.batches,
+        t1.total_batches
+        FROM ots_project_implement t1
+        LEFT JOIN ots_project_info t2 ON t1.project_id = t2.project_id
+        LEFT JOIN sys_user t3 ON t2.project_leader = t3.user_id
+        <where>
+            DATE_FORMAT(t1.impl_date, '%Y-%m') = #{implDate}
+            AND t1.del_flag = '0'
+            <if test="bo.projectName != null and bo.projectName != ''">
+                AND  t2.project_name LIKE CONCAT('%', #{bo.projectName}, '%')
+            </if>
+            <if test="bo.projectLeader != null and bo.projectLeader != ''">
+                AND  (SELECT nick_name FROM sys_user WHERE user_id = t2.project_leader) LIKE CONCAT('%', #{bo.projectLeader}, '%')
+            </if>
+            <if test="bo.teacher != null and bo.teacher != ''">
+                AND  (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(t1.teachers, ',', '|') AND del_flag = '0') LIKE CONCAT('%', #{bo.teacher}, '%')
+            </if>
+        </where>
+    </select>
+    <select id="edccGetEntryListByImplId" resultType="java.util.Map">
+        SELECT t1.entry_id,
+               t1.monthly_entry_id,
+               t1.status,
+               t1.dept_id,
+               t1.headcount,
+               t2.dept_name,
+               t1.entry_user,
+               t3.user_name,
+               t3.nick_name
+        FROM ots_dept_entry t1
+        LEFT JOIN sys_dept t2 ON t1.dept_id = t2.dept_id
+        LEFT JOIN sys_user t3 ON t3.user_id REGEXP replace(t1.entry_user, ',', '|')
+        WHERE t1.project_implement_id = #{projectImplId}
+        AND t1.del_flag = '0'
+    </select>
+    <select id="selectUserByDeptAndRole" resultType="java.lang.Long">
+        SELECT t1.user_id
+        FROM sys_user t1
+        LEFT JOIN sys_user_role t2 ON t2.user_id = t1.user_id
+        WHERE t1.dept_id = #{deptId}
+        AND t2.role_id = #{roleId}
+    </select>
+</mapper>

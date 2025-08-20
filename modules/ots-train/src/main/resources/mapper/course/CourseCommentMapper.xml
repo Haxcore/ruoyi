@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.supcon.train.course.mapper.CourseCommentMapper">
+<!--    课程评价-->
+    <resultMap id="courseCommentVo" type="com.supcon.train.course.domain.vo.CourseCommentVo">
+        <id property="id" column="id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="arrangeRate" column="arrange_rate"/>
+        <result property="serviceRate" column="service_rate"/>
+        <result property="materialsRate" column="materials_rate"/>
+        <result property="siteFacilityRate" column="site_facility_rate"/>
+        <result property="teachOrganizationRate" column="teach_organization_rate"/>
+        <result property="helpfulRate" column="helpful_rate"/>
+        <result property="strictRate" column="strict_rate"/>
+        <result property="recommendRate" column="recommend_rate"/>
+    </resultMap>
+
+<!--    添加课程评价-->
+    <insert id="addCourseComment" parameterType="com.supcon.train.course.domain.CourseComment">
+        insert into ots_train_course_comment (id, course_id, user_id, create_time, create_by, update_time, update_by,
+                                              arrange_rate, service_rate, materials_rate, site_facility_rate,
+                                              teach_organization_rate, helpful_rate, strict_rate, recommend_rate)
+        values (#{id}, #{courseId}, #{userId}, #{createTime}, #{createBy}, #{updateTime}, #{updateBy}, #{arrangeRate},
+                #{serviceRate}, #{materialsRate}, #{siteFacilityRate}, #{teachOrganizationRate}, #{helpfulRate},
+                #{strictRate}, #{recommendRate})
+    </insert>
+
+<!--    查询课程评价-->
+    <select id="queryCourseComment" resultMap="courseCommentVo">
+        select * from ots_train_course_comment
+        where del_flag = '0' and course_id = #{courseId}
+        <if test="userId != null and userId != ''">
+            and user_id = #{userId}
+        </if>
+        order by create_time desc
+    </select>
+</mapper>

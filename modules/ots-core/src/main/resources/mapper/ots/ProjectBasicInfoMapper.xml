@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.develop.mapper.ProjectBasicInfoMapper">
+
+    <resultMap id="pjApprovalInfo" type="com.supcon.ots.develop.domain.vo.ApprovalProjectInfoVo">
+        <id property="projectId" column="project_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="projectLeader" column="project_leader"/>
+        <result property="projectOutlineId" column="project_outline_id"/>
+        <result property="teachers" column="teachers"/>
+        <result property="teacherNames" column="teacherNames"/>
+        <result property="projectDemandType" column="project_demand_type"/>
+        <result property="situationOverview" column="situation_overview"/>
+        <result property="replenishItem" column="replenish_item"/>
+        <collection property="courseOverviews" javaType="java.util.List"
+                    ofType="com.supcon.ots.develop.domain.vo.CourseOverviewVo">
+            <id property="courseId" column="course_id"/>
+            <result property="projectOutlineId" column="project_outline_id"/>
+            <result property="courseName" column="course_name"/>
+            <result property="projectId" column="project_id"/>
+            <result property="projectName" column="project_name"/>
+            <result property="teachers" column="oco_teachers"/>
+            <result property="teacherNames" column="ocoTeacherNames"/>
+            <result property="classHour" column="class_hour"/>
+        </collection>
+        <collection property="projectFocus" javaType="java.util.List"
+                    ofType="com.supcon.ots.develop.domain.vo.ProjectFocusVo">
+            <id property="projectFocusId" column="project_focus_id"/>
+            <result property="projectId" column="opf_project_id"/>
+            <result property="projectName" column="opf_project_name"/>
+            <result property="explain" column="explain"/>
+        </collection>
+        <collection property="projectImprovementList" javaType="java.util.List"
+                    ofType="com.supcon.ots.develop.domain.vo.ProjectImprovementListVo">
+            <id property="projectImprovementId" column="project_improvement_id"/>
+            <result property="projectId" column="opil_project_id"/>
+            <result property="projectName" column="opil_project_name"/>
+            <result property="improvementContent" column="improvement_content"/>
+            <result property="submitter" column="submitter"/>
+            <result property="completionSituation" column="completion_situation"/>
+            <result property="ldSignature" column="ld_signature"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectVoPageByCurrentUser" resultType="com.supcon.ots.develop.domain.vo.ProjectBasicInfoVo">
+        SELECT project_id,
+        project_name,
+        project_type,
+        subject,
+        place,
+        project_content,
+        teach_object,
+        teachers,
+        (SELECT group_concat(nick_name SEPARATOR ',')
+        FROM sys_user
+        WHERE user_id REGEXP replace(teachers, ',', '|')) AS teacherNames,
+        project_leader,
+        standard_class_hour,
+        teach_number,
+        single_class_hour,
+        required_ability,
+        existing_ability,
+        ability_gap,
+        training_target,
+        training_time,
+        teaching_location,
+        status,
+        create_type,
+        year
+        FROM ots_project_basic_info
+        WHERE del_flag = '0'
+        <if test="bo.projectName != null and bo.projectName != ''">
+            AND project_name LIKE concat('%', #{bo.projectName}, '%')
+        </if>
+        <if test="bo.subject != null and bo.subject != ''">
+            AND subject = #{bo.subject}
+        </if>
+        <if test="bo.year != null and bo.year != ''">
+            AND year = #{bo.year}
+        </if>
+        <if test='isSuperAdmin != "1"'>
+            AND project_leader = #{userId}
+        </if>
+    </select>
+
+    <select id="selectProjectBasicInfoVoById" resultType="com.supcon.ots.develop.domain.vo.ProjectBasicInfoVo">
+        select project_id,
+               project_name,
+               project_type,
+               subject,
+               place,
+               project_content,
+               teach_object,
+               teachers,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(teachers, ',', '|')) AS teacherNames,
+               project_leader,
+               standard_class_hour,
+               teach_number,
+               single_class_hour,
+               required_ability,
+               existing_ability,
+               ability_gap,
+               training_target,
+               training_time,
+               teaching_location,
+               status,
+               create_type
+        from ots_project_basic_info
+        where project_id = #{projectId}
+          and del_flag = '0'
+    </select>
+    <select id="selectApprovalProjectVoPage" resultType="com.supcon.ots.develop.domain.vo.ApprovalProjectVo">
+        select project_id,
+               project_name,
+               project_type,
+               subject,
+               place,
+               project_content,
+               status
+        from ots_project_basic_info ${ew.customSqlSegment}
+    </select>
+    <select id="selectApprovalProjectByPjId" resultMap="pjApprovalInfo">
+        select opbi.project_id,
+               opbi.project_name,
+               opbi.project_leader,
+               opbi.teachers,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(opbi.teachers, ',', '|')) AS teacherNames,
+               opo.project_outline_id,
+               opo.project_demand_type,
+               opo.situation_overview,
+               opo.replenish_item,
+               oco.course_id,
+               oco.course_name,
+               oco.project_id,
+               oco.project_name,
+               oco.teachers                                               oco_teachers,
+               oco.class_hour,
+               (SELECT group_concat(nick_name SEPARATOR ',')
+                FROM sys_user
+                WHERE user_id REGEXP replace(oco.teachers, ',', '|'))  AS ocoTeacherNames,
+               opf.project_focus_id,
+               opf.project_id                                             opf_project_id,
+               opf.project_name                                           opf_project_name,
+               opf.`explain`,
+               opil.project_improvement_id,
+               opil.project_id                                            opil_project_id,
+               opil.project_name                                          opil_project_name,
+               opil.improvement_content,
+               opil.submitter,
+               opil.completion_situation,
+               opil.ld_signature
+        from ots_project_basic_info opbi
+                 LEFT JOIN (select * from ots_project_outline where del_flag = '0') opo
+                           ON opbi.project_id = opo.project_id
+                 LEFT JOIN (select * from ots_course_overview where del_flag = '0') oco
+                           ON opo.project_outline_id = oco.project_outline_id
+                 LEFT JOIN (select * from ots_project_focus where del_flag = '0') opf
+                           ON opf.project_outline_id = opo.project_outline_id
+                 LEFT JOIN (select * from ots_project_improvement_list where del_flag = '0') opil
+                           ON opil.project_outline_id = opo.project_outline_id
+        where opbi.project_id = #{projectId}
+          and opbi.del_flag = '0'
+    </select>
+
+    <select id="selectImplementProjectVoPage" resultType="com.supcon.ots.develop.domain.vo.ImplementProjectVo">
+        select project_id,
+               project_name,
+               project_type,
+               subject,
+               place,
+               year,
+               project_content,
+               project_leader,
+               project_content,
+               status
+        from ots_project_basic_info ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectImplementProjectInfoVo" resultType="com.supcon.ots.develop.domain.vo.ImplementProjectInfoVo">
+        select opbi.project_id,
+               opbi.project_name,
+               opbi.project_leader,
+               opi2.begin_time,
+               opi2.end_time,
+               opi2.teaching_location,
+               opi2.project_implement_id,
+               opbi.teach_object,
+               (SELECT group_concat(entry_user SEPARATOR ',')
+                FROM ots_dept_entry ode
+                WHERE project_implement_id = opi2.project_implement_id) AS entry_user
+        from ots_project_basic_info opbi
+                 left join ots_project_info opi ON opbi.yp_project_id = opi.project_id
+                 left join ots_project_implement opi2 ON opi.project_id = opi2.project_id
+        where opbi.project_id = #{projectId}
+          and opi2.impl_month = #{bo.implMonth}
+          and opi2.batches = #{bo.batches}
+          and opi2.course_id = #{bo.courseId}
+          and opbi.del_flag = '0'
+          and opi.del_flag = '0'
+          and opi2.del_flag = '0'
+    </select>
+
+    <select id="selectImplementVar" resultType="com.supcon.ots.develop.domain.vo.ImplementVarVo">
+        select opbi.project_id,
+               opi.batches,
+               opi.impl_month,
+               opi.course_id,
+               oco.course_name
+        from ots_project_implement opi
+                 left join ots_project_basic_info opbi on opi.project_id = opbi.yp_project_id
+        left join ots_course_overview oco on opi.course_id = oco.course_id
+        left join ots_monthly_plan omp on opi.monthly_plan_id = omp.plan_id
+        where opbi.project_id = #{projectId}
+        and opbi.del_flag = '0' and opi.del_flag = '0' and oco.del_flag = '0' and omp.del_flag = '0' and omp.plan_status = '4'
+    </select>
+    <select id="selectImplementProjectInfoVoById"
+            resultType="com.supcon.ots.develop.domain.vo.ImplementProjectDetailVo">
+        select opi.project_implement_id,
+               oyp.plan_year,
+               opi.impl_date,
+               opi.total_batches,
+               opi.total_courses,
+               opi.batches,
+               opi.courses,
+               opi.begin_time,
+               opi.end_time,
+               opi.teaching_location,
+               opi.project_id,
+               opi2.project_name,
+               opi2.project_leader,
+               (select nick_name from sys_user WHERE user_id = opi2.project_leader) projectLeaderName ,
+               opi2.teach_object,
+               (SELECT group_concat(entry_user SEPARATOR ',')
+                FROM ots_dept_entry ode
+                WHERE project_implement_id = opi.project_implement_id) AS entry_user
+        from ots_project_implement opi
+        left join ots_project_info opi2 on opi.project_id = opi2.project_id
+        left join ots_yearly_plan oyp  on opi2.yearly_plan_id = oyp.plan_id
+        where opi.project_implement_id = #{projectImplementId}
+        and opi.del_flag = '0' and opi2.del_flag = '0' and oyp.del_flag = '0'
+    </select>
+    <select id="selectStudentsInfo" resultType="com.supcon.ots.develop.domain.vo.StudentInfoVo">
+        select su.user_id,
+        su.dept_id,
+        su.nick_name,
+        su.user_name,
+        sd.dept_name
+        from sys_user su
+        left join sys_dept sd on su.dept_id = sd.dept_id
+        where su.del_flag = '0' and sd.del_flag = '0'
+        and su.user_id in
+        <foreach collection="userIds" open="(" close=")" item="userId" separator=",">
+            #{userId}
+        </foreach>
+        order by sd.dept_name desc
+    </select>
+    <select id="selectProjectSchedule" resultType="com.supcon.ots.develop.domain.vo.ProjectScheduleInfo">
+        select opbi.project_id,
+        opbi.project_name,
+        opbi.subject,
+        opbi.year,
+        opbi.project_leader,
+        (SELECT group_concat(course_name SEPARATOR ',')
+        FROM ots_course_overview
+        WHERE project_id = opbi.project_id) AS courseNames
+        from ots_project_basic_info opbi
+        where opbi.del_flag = '0'
+        <if test="projectName != null and projectName != ''">
+            and opbi.project_name like concat('%', #{projectName}, '%')
+        </if>
+    </select>
+</mapper>

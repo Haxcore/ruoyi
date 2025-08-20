@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.supcon.ots.develop.mapper.CourseImplementRecordMapper">
+
+    <resultMap id="implRecordVo" type="com.supcon.ots.develop.domain.vo.CourseImplementRecordVo">
+        <id property="implementRecordId" column="implement_record_id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="courseId" column="course_id"/>
+        <result property="totalBatches" column="total_batches"/>
+        <result property="batches" column="batches"/>
+        <result property="signInSheet" column="sign_in_sheet"/>
+        <result property="trainingPhotos" column="training_photos"/>
+        <result property="trainingDate" column="training_date" />
+        <result property="status" column="status"/>
+        <collection property="teacherClassHours" javaType="java.util.List"
+                    ofType="com.supcon.ots.develop.domain.vo.TeacherClassHourVo">
+            <id property="teacherClassHourId" column="teacher_class_hour_id"/>
+            <result property="implementRecordId" column="otch_implement_record_id"/>
+            <result property="teacherId" column="teacher_id"/>
+            <result property="teacherName" column="teacher_name"/>
+            <result property="classHour" column="class_hour"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectCourseImplementRecordInfo" resultMap="implRecordVo">
+        select ocir.implement_record_id,
+               ocir.project_id,
+               ocir.course_id,
+               ocir.total_batches,
+               ocir.batches,
+               ocir.sign_in_sheet,
+               ocir.training_photos,
+               ocir.training_date,
+               otch.teacher_class_hour_id,
+               otch.implement_record_id otch_implement_record_id,
+               otch.teacher_id,
+               otch.class_hour,
+               otv.teacher_name,
+               ocir.status
+        from ots_course_implement_record ocir
+        left join ots_teacher_class_hour otch on ocir.implement_record_id = otch.implement_record_id
+        left join ots_teacher_view otv on otch.teacher_id = otv.teacher_id
+        where ocir.project_id = #{bo.projectId}
+          and ocir.course_id = #{bo.courseId}
+          and ocir.batches = #{bo.batches}
+          and ocir.del_flag = '0'
+    </select>
+    <select id="selectCourseList" resultType="com.supcon.ots.develop.domain.vo.ProjectCoursesVo">
+        select distinct ocir.course_id,
+               oco.course_name,
+               ocir.total_batches
+        from ots_course_implement_record ocir
+        left join ots_course_overview oco on ocir.course_id = oco.course_id
+        where ocir.del_flag = '0' and oco.del_flag = '0'
+        and ocir.project_id = #{projectId}
+    </select>
+    <select id="selectInfoVoPage" resultType="com.supcon.ots.develop.domain.vo.CourseImplementRecordDetailVo">
+        select ocid.implement_record_id,
+               ocid.project_id,
+               ocid.course_id,
+               oco.course_name,
+               ocid.training_date,
+               ocid.begin_time,
+               ocid.end_time,
+               ocid.teaching_location,
+               ocid.total_batches,
+               ocid.batches,
+               ocid.courses,
+               ocid.status
+        from ots_course_implement_record ocid
+                 left join ots_course_overview oco on ocid.course_id = oco.course_id
+        where ocid.project_id = #{projectId}
+          and ocid.del_flag = '0' and oco.del_flag = '0'
+    </select>
+    <select id="selectImplementedProjectInfo"
+            resultType="com.supcon.ots.develop.domain.vo.ImplementProjectInfoVo">
+        select ocir.project_id,
+               DATE_FORMAT(ocir.training_date,'%m') implMonth,
+               ocir.batches,
+               (select course_name from ots_course_overview where course_id = ocir.course_id) course_name,
+               opbi.project_name,
+               opbi.project_leader,
+               ocir.begin_time,
+               ocir.end_time,
+               ocir.teaching_location,
+               ocir.project_implement_id,
+               opbi.teach_object,
+               (select group_concat(entry_user SEPARATOR ',')
+                from ots_dept_entry ode
+                WHERE project_implement_id = ocir.project_implement_id and del_flag = '0') entry_user
+        from ots_course_implement_record ocir
+        left join ots_project_basic_info opbi on ocir.project_id = opbi.project_id
+        where implement_record_id = #{implementRecordId}
+        and ocir.del_flag = '0' and opbi.del_flag = '0'
+    </select>
+</mapper>
